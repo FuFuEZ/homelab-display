@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Homelab Deck
+GenericName=PC-Deck-Editor
+Comment=Seiten und Tasten für das Homelab-Display bearbeiten
+Exec=homelab-deck --editor
+Icon=input-keyboard
+Terminal=false
+Categories=Utility;AudioVideo;

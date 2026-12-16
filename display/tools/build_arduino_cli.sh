@@ -1,0 +1,4 @@
+#!/bin/sh
+rm -rf /tmp/build/cydfw && mkdir -p /tmp/build/cydfw && cd /tmp/build/cydfw && echo '// Build-Wrapper, Code liegt in src/' > cydfw.ino && cp -r /home/claude/cyd-fw/src ./src
+FLAGS="-I/home/claude/cyd-fw/include -DLV_CONF_INCLUDE_SIMPLE -DUSER_SETUP_LOADED=1 -DST7789_DRIVER=1 -DTFT_RGB_ORDER=TFT_BGR -DTFT_INVERSION_OFF=1 -DTFT_WIDTH=240 -DTFT_HEIGHT=320 -DTFT_MISO=12 -DTFT_MOSI=13 -DTFT_SCLK=14 -DTFT_CS=15 -DTFT_DC=2 -DTFT_RST=-1 -DUSE_HSPI_PORT=1 -DSPI_FREQUENCY=55000000 -DSPI_READ_FREQUENCY=20000000 -DSPI_TOUCH_FREQUENCY=2500000"
+arduino-cli --config-file /tmp/acli.yaml compile -b espressif:esp32:esp32:PartitionScheme=min_spiffs --warnings default --build-property runtime.tools.ctags.path=/tmp/ctagsstub --build-property "build.extra_flags=-DESP32 $FLAGS" --build-path /tmp/build/out . 2>&1 | grep -v -e '^Error initializing' -e 'Downloading index'

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab Deck – Editor</title>
+<style>
+:root{--bg:#0b0e14;--panel:#131722;--card:#1d2230;--line:#232a3b;--tx:#e6e9ef;--mut:#8b93a7;--acc:#22d3ee;--ok:#34d399;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:600}
+header h1 small{color:var(--mut);font-weight:400;margin-left:6px}
+nav{display:flex;gap:4px;margin-left:16px}
+nav button{background:none;border:0;color:var(--mut);padding:7px 12px;border-radius:7px;cursor:pointer;font:inherit}
+nav button.on{background:var(--card);color:var(--tx)}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--card);font-size:12px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.dot.ok{background:var(--ok)}
+button.b{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit}
+button.b:hover{border-color:#3a4560}
+button.p{background:var(--acc);color:#04222a;border-color:var(--acc);font-weight:600}
+button.p:disabled{opacity:.45;cursor:default}
+button.d{color:var(--bad)}
+button.sm{padding:3px 8px;font-size:12px}
+main{padding:16px 18px}
+.tab{display:none}.tab.on{display:block}
+.cols{display:grid;grid-template-columns:220px 1fr 340px;gap:16px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.box h3{margin:0 0 10px;font-size:13px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.plist div{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:7px;cursor:pointer}
+.plist div.on{background:var(--card)}
+.plist div span.h{color:var(--mut);font-size:11px}
+.plist div .t{flex:1}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+input[type=checkbox]{width:auto}
+input[type=color]{padding:0;height:32px}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--tx);font-size:13px}
+.hint{color:var(--mut);font-size:12px;margin-top:6px}
+/* Vorschau */
+.dev{background:#000;border-radius:14px;padding:14px;display:inline-block;border:1px solid var(--line)}
+.scr{width:640px;background:#0b0e14;border-radius:4px;overflow:hidden}
+.scr .hd{height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line)}
+.scr .hd b{font-size:15px}.scr .hd i{color:var(--mut);font-style:normal;font-size:12px}
+.scr .dots{margin-left:auto;display:flex;gap:5px}.scr .dots span{width:7px;height:7px;border-radius:50%;background:#2a3346}.scr .dots span.on{background:var(--acc)}
+.grid{position:relative;height:400px;margin:0}
+.cell{position:absolute;border:1px dashed #1c2232;border-radius:6px;cursor:copy}
+.cell:hover{border-color:var(--acc);background:#22d3ee10}
+.w{position:absolute;background:var(--card);border:1px solid #2a3346;border-radius:9px;padding:6px 8px;cursor:grab;overflow:hidden;user-select:none;display:flex;flex-direction:column}
+.w.sel{outline:2px solid var(--acc);outline-offset:1px}
+.w .ic{font-size:18px;line-height:1}
+.w .lb{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w .sb{color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w .lp{position:absolute;right:6px;top:4px;font-size:10px;color:var(--mut)}
+.w .rs{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#4b5670 50%)}
+.w.vs .track{flex:1;margin:6px auto 4px;width:16px;border-radius:8px;background:#0b0e14;position:relative;overflow:hidden}
+.w.vs .track i{position:absolute;left:0;right:0;bottom:0;height:60%;background:var(--c,var(--acc))}
+.w.vs{align-items:center;text-align:center}
+.w.hs .track{height:12px;border-radius:6px;background:#0b0e14;margin-top:auto;position:relative;overflow:hidden}
+.w.hs .track i{position:absolute;left:0;top:0;bottom:0;width:50%;background:var(--c,var(--acc))}
+.w.val .vv{font-size:22px;font-weight:700;color:var(--c,var(--tx));margin-top:auto}
+.w.tog .sw{width:34px;height:18px;border-radius:9px;background:var(--c,var(--acc));margin-top:auto;position:relative}
+.w.tog .sw:after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.addbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.act{border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px;background:#0f131c}
+.act .act{background:var(--panel)}
+.steps>div{display:flex;gap:6px;align-items:flex-start;margin-top:6px}
+.steps>div>.act{flex:1;margin:0}
+.steps .mv{display:flex;flex-direction:column;gap:3px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+th{color:var(--mut);font-weight:500}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;max-height:320px;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--card);border:1px solid var(--line);padding:10px 14px;border-radius:8px;display:none;max-width:420px}
+.toast.bad{border-color:var(--bad)}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;font-size:13px}.kv span:nth-child(odd){color:var(--mut)}
+.bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;background:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Homelab Deck <small id="ver"></small></h1>
+  <nav id="nav">
+    <button data-t="pages" class="on">Seiten</button>
+    <button data-t="rules">Automatik</button>
+    <button data-t="conn">Verbindung</button>
+    <button data-t="diag">Diagnose</button>
+  </nav>
+  <div class="sp"></div>
+  <span class="pill"><span class="dot" id="cdot"></span><span id="ctext">…</span></span>
+  <span class="pill" id="savestate" title="Änderungen werden automatisch gespeichert und ans Display gesendet">✓ gespeichert</span>
+</header>
+<main>
+<!-- SEITEN -->
+<section class="tab on" id="t-pages">
+  <div class="cols">
+    <div class="box">
+      <h3>Seiten</h3>
+      <div class="plist" id="plist"></div>
+      <div class="addbar"><button class="b sm" id="padd">+ Seite</button><button class="b sm" id="pup">↑</button><button class="b sm" id="pdown">↓</button></div>
+      <div id="pprops"></div>
+    </div>
+    <div>
+      <div class="dev"><div class="scr">
+        <div class="hd"><b id="ptitle"></b><i id="psub"></i><div class="dots" id="pdots"></div></div>
+        <div class="grid" id="grid"></div>
+      </div></div>
+      <div class="hint">Leeres Feld anklicken = neues Element. Element ziehen = verschieben, Ecke unten rechts = Größe ändern. Strg+S speichert.</div>
+      <div class="addbar">
+        <button class="b sm" id="showpage">Diese Seite aufs Display holen</button>
+      </div>
+    </div>
+    <div class="box" id="wprops"><h3>Element</h3><div class="hint">Element in der Vorschau auswählen.</div></div>
+  </div>
+</section>
+<!-- REGELN -->
+<section class="tab" id="t-rules">
+  <div class="box" style="max-width:820px">
+    <h3>Automatische Seiten</h3>
+    <div class="hint">Wenn eines dieser Programme im Vordergrund ist, springt das Display auf die Seite. Wird das Programm beendet, geht es zurück zur vorherigen Seite.</div>
+    <table><thead><tr><th>Programm (z. B. cs2.exe)</th><th>Seite</th><th>Auch aus Startseite/Bildschirmschoner holen</th><th></th></tr></thead><tbody id="rules"></tbody></table>
+    <div class="addbar"><button class="b sm" id="radd">+ Regel</button><span class="hint" id="fg"></span></div><div class="hint" id="fghint"></div>
+    <datalist id="procs"></datalist>
+  </div>
+</section>
+<!-- VERBINDUNG -->
+<section class="tab" id="t-conn">
+  <div class="grid2" style="max-width:900px">
+    <div class="box">
+      <h3>Display</h3>
+      <label>Adresse des Displays (IP)</label><input id="dhost">
+      <label>Port</label><input id="dport" type="number">
+      <label>Schlüssel</label>
+      <div class="row"><input id="dkey"><button class="b sm" style="flex:0 0 auto" id="kgen">Neu</button><button class="b sm" style="flex:0 0 auto" id="kcopy">Kopieren</button></div>
+      <div class="hint">Denselben Schlüssel im Display-Webinterface unter <b>PC-Deck</b> eintragen.</div>
+      <div class="addbar"><button class="b sm" id="recon">Neu verbinden</button></div>
+    </div>
+    <div class="box">
+      <h3>Dieser PC</h3>
+      <div class="chk"><input type="checkbox" id="auto"> Mit Windows starten</div>
+      <label>Editor-Port (nur lokal)</label><input id="eport" type="number">
+      <div class="hint">Editor wieder öffnen: <b>HomelabDeck.exe</b> einfach noch einmal starten.</div>
+      <label>Updates</label><div class="hint" id="upd" style="margin-top:0">…</div>
+      <div class="addbar"><button class="b sm" id="updnow">Jetzt nach Update suchen</button></div>
+      <div class="addbar"><button class="b sm" id="exp">Konfiguration exportieren</button><button class="b sm" id="imp">Importieren</button><button class="b sm d" id="quit">Agent beenden</button></div>
+      <input type="file" id="impf" accept=".json" style="display:none">
+      <label>Sicherungen (automatisch bei jeder Änderung)</label>
+      <div class="row"><select id="bklist"></select><button class="b sm" style="flex:0 0 auto" id="bkres">Wiederherstellen</button></div>
+      <div class="hint" id="cpath"></div>
+    </div>
+  </div>
+</section>
+<!-- DIAGNOSE -->
+<section class="tab" id="t-diag">
+  <div class="grid2">
+    <div class="box"><h3 id="audiotitle">Audio</h3><div id="sonar"></div>
+      <div class="addbar"><button class="b sm" id="sraw">Rohdaten anzeigen</button></div><pre id="srawp" style="display:none"></pre></div>
+    <div class="box"><h3>PC</h3><div id="pcstat"></div></div>
+    <div class="box" style="grid-column:1/3"><h3>Protokoll</h3><pre id="log"></pre></div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const ICONS={volume:"🔊",mute:"🔇",mic:"🎙",micoff:"🚫",headphones:"🎧",gamepad:"🎮",chat:"💬",music:"🎵",play:"⏯",pause:"⏸",prev:"⏮",next:"⏭",stop:"⏹",record:"⏺",lock:"🔒",moon:"🌙",power:"⏻",monitor:"🖥",microchip:"🔲",gpu:"🟩",memory:"💾",temp:"🌡",globe:"🌐",folder:"📁",keyboard:"⌨",cube:"🧊",bolt:"⚡",plus:"➕",home:"🏠",gear:"⚙",star:"⭐",terminal:"💻",camera:"📷",rotate:"🔄",light:"💡",bell:"🔔",film:"🎬",code:"</>",check:"✔",xmark:"✖",download:"⬇",upload:"⬆",wifi:"📶",print:"🖨",heart:"❤",user:"👤",cart:"🛒"};
+const KINDS={btn:"Taste",tog:"Schalter",vs:"Regler senkrecht",hs:"Regler waagerecht",val:"Anzeige"};
+const SRC={none:"– nichts –","sonar.volume":"Audio-Lautstärke","sonar.mute":"Audio stumm","sonar.chatmix":"ChatMix","stat.cpu":"CPU-Last","stat.gpu":"GPU-Last","stat.ram":"RAM","stat.gputemp":"GPU-Temperatur","stat.vram":"VRAM"};
+const SRC_FOR={btn:["none","sonar.mute"],tog:["sonar.mute","none"],vs:["sonar.volume","sonar.chatmix"],hs:["sonar.chatmix","sonar.volume"],val:["stat.cpu","stat.gpu","stat.ram","stat.gputemp","stat.vram","sonar.volume"]};
+const CH={master:"Master",game:"Game",chatRender:"Chat",media:"Media",aux:"Aux",chatCapture:"Mikrofon"};
+const ATYPES={none:"– keine –",url:"Adresse / App-Link öffnen",launch:"Programm / Datei / Ordner",keys:"Tastenkombination",media:"Medien-Taste",system:"System",sonar:"Audio (Lautstärke/Stumm)",page:"Seite wechseln",http:"Webadresse aufrufen (HTTP)",run:"Befehl ausführen (cmd)",seq:"Makro (mehrere Schritte)",wait:"Warten"};
+const MEDIA={playpause:"Play/Pause",next:"Nächster Titel",prev:"Vorheriger Titel",stop:"Stopp",mute:"Windows stumm",volup:"Windows lauter",voldown:"Windows leiser"};
+const SYS={lock:"Sperren",monitoroff:"Monitor aus",sleep:"Energiesparen",hibernate:"Ruhezustand",restart:"Neu starten",shutdown:"Herunterfahren",logoff:"Abmelden"};
+const SON={"mute-toggle":"Stumm umschalten","mute-on":"Stumm an","mute-off":"Stumm aus",volup:"+5 %",voldown:"−5 %",set:"Auf Wert setzen",chatmix:"ChatMix setzen"};
+
+let PLAT="windows";let C=null, cur=0, sel=null, dirty=false, CW=0, CH_=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function api(p,body){return fetch(p,body===undefined?{}:{method:"POST",headers:{"X-Deck":"1","Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json())}
+function toast(m,bad){const t=$("toast");t.textContent=m;t.className="toast"+(bad?" bad":"");t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",3500)}
+// Automatisch speichern: jede Änderung wird nach kurzer Pause gespeichert und ans Display gesendet.
+let saveTimer=null,saving=false;
+function mark(){dirty=true;$("savestate").textContent="… speichert";$("savestate").style.color="var(--warn)";clearTimeout(saveTimer);saveTimer=setTimeout(autoSave,700)}
+function opts(map,v){return Object.entries(map).map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${esc(l)}</option>`).join("")}
+function page(){return C.pages[cur]}
+
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==="t-"+b.dataset.t));if(b.dataset.t==="rules")loadProcs()});
+
+async function load(){C=await api("/api/config");C.pages=C.pages||[];C.rules=C.rules||[];renderAll()}
+function renderAll(){renderPages();renderGrid();renderW();renderRules();renderConn()}
+
+/* ---------- Seiten ---------- */
+function renderPages(){
+  if(cur>=C.pages.length)cur=Math.max(0,C.pages.length-1);
+  $("plist").innerHTML=C.pages.map((p,i)=>`<div data-i="${i}" class="${i===cur?"on":""}"><span class="t">${esc(p.title||p.id)}</span>${p.hidden?'<span class="h">versteckt</span>':""}<span class="h">${p.cols}×${p.rows}</span></div>`).join("");
+  $("plist").querySelectorAll("div").forEach(d=>d.onclick=()=>{cur=+d.dataset.i;sel=null;renderAll()});
+  const p=page();
+  if(!p){$("pprops").innerHTML="";return}
+  $("pprops").innerHTML=`<label>Titel</label><input id="p_title" value="${esc(p.title)}">
+  <label>Untertitel</label><input id="p_sub" value="${esc(p.sub||"")}">
+  <label>Kennung (für Regeln/Links)</label><input id="p_id" value="${esc(p.id)}">
+  <div class="row"><div><label>Spalten</label><select id="p_cols">${[1,2,3,4,5,6].map(n=>`<option${n===p.cols?" selected":""}>${n}</option>`).join("")}</select></div>
+  <div><label>Zeilen</label><select id="p_rows">${[1,2,3,4].map(n=>`<option${n===p.rows?" selected":""}>${n}</option>`).join("")}</select></div></div>
+  <div class="chk"><input type="checkbox" id="p_hidden"${p.hidden?" checked":""}> Versteckt (nur über Automatik / Taste)</div>
+  <div class="addbar"><button class="b sm" id="p_dup">Duplizieren</button><button class="b sm d" id="p_del">Seite löschen</button></div>`;
+  $("p_title").oninput=e=>{p.title=e.target.value;mark();$("ptitle").textContent=p.title;$("plist").children[cur].querySelector(".t").textContent=p.title};
+  $("p_sub").oninput=e=>{p.sub=e.target.value;mark();$("psub").textContent=p.sub};
+  $("p_id").onchange=e=>{const old=p.id,n=e.target.value.trim().replace(/\s+/g,"_");if(!n||C.pages.some(x=>x!==p&&x.id===n)){toast("Kennung leer oder schon vergeben",1);e.target.value=old;return}p.id=n;C.rules.forEach(r=>{if(r.page===old)r.page=n});walkActions(a=>{if(a.type==="page"&&a.page===old)a.page=n});mark();renderRules()};
+  $("p_cols").onchange=e=>{p.cols=+e.target.value;clampAll();mark();renderAll()};
+  $("p_rows").onchange=e=>{p.rows=+e.target.value;clampAll();mark();renderAll()};
+  $("p_hidden").onchange=e=>{p.hidden=e.target.checked;mark();renderPages()};
+  $("p_del").onclick=()=>{if(C.pages.length<2)return toast("Mindestens eine Seite muss bleiben",1);if(!confirm(`Seite „${p.title}“ löschen?`))return;C.pages.splice(cur,1);sel=null;mark();renderAll()};
+  $("p_dup").onclick=()=>{const n=JSON.parse(JSON.stringify(p));n.id=uniq(p.id+"_2",C.pages.map(x=>x.id));n.title=p.title+" (Kopie)";n.widgets.forEach(w=>w.id=newWid(n.id));C.pages.splice(cur+1,0,n);cur++;mark();renderAll()};
+}
+function walkActions(f){const go=a=>{if(!a)return;f(a);(a.steps||[]).forEach(go)};C.pages.forEach(p=>p.widgets.forEach(w=>{go(w.tap);go(w.long)}))}
+function uniq(base,list){let s=base,i=2;while(list.includes(s))s=base.replace(/_\d+$/,"")+"_"+(i++);return s}
+function newWid(pid){const all=new Set();C.pages.forEach(p=>p.widgets.forEach(w=>all.add(w.id)));let i=1,id;do{id=pid+"_w"+i++}while(all.has(id));all.add(id);return id}
+function clampAll(){const p=page();p.widgets.forEach(w=>{w.w=Math.min(w.w,p.cols);w.h=Math.min(w.h,p.rows);w.x=Math.min(w.x,p.cols-w.w);w.y=Math.min(w.y,p.rows-w.h)})}
+$("padd").onclick=()=>{const id=uniq("seite",C.pages.map(x=>x.id));C.pages.push({id,title:"Neue Seite",cols:4,rows:3,widgets:[]});cur=C.pages.length-1;sel=null;mark();renderAll()};
+$("pup").onclick=()=>{if(cur<1)return;[C.pages[cur-1],C.pages[cur]]=[C.pages[cur],C.pages[cur-1]];cur--;mark();renderAll()};
+$("pdown").onclick=()=>{if(cur>=C.pages.length-1)return;[C.pages[cur+1],C.pages[cur]]=[C.pages[cur],C.pages[cur+1]];cur++;mark();renderAll()};
+$("showpage").onclick=async()=>{if(dirty)toast("Erst speichern, dann wird die Seite übertragen",1);const r=await api("/api/show",{page:page().id});if(!r.ok)toast(r.error,1)};
+
+/* ---------- Vorschau ---------- */
+const GAP=6;
+function occupied(p,skip){const m={};p.widgets.forEach(w=>{if(w===skip)return;for(let x=w.x;x<w.x+w.w;x++)for(let y=w.y;y<w.y+w.h;y++)m[x+","+y]=1});return m}
+function renderGrid(){
+  const p=page(),g=$("grid");if(!p){g.innerHTML="";return}
+  $("ptitle").textContent=p.title;$("psub").textContent=p.sub||"";
+  const vis=C.pages.filter(x=>!x.hidden);$("pdots").innerHTML=vis.map(x=>`<span class="${x===p?"on":""}"></span>`).join("");
+  const W=g.clientWidth||640,H=400;CW=(W-GAP)/p.cols;CH_=(H-GAP)/p.rows;
+  const occ=occupied(p);let h="";
+  for(let y=0;y<p.rows;y++)for(let x=0;x<p.cols;x++)if(!occ[x+","+y])h+=`<div class="cell" data-x="${x}" data-y="${y}" style="${pos(x,y,1,1)}"></div>`;
+  p.widgets.forEach((w,i)=>{
+    const c=w.color?`--c:${w.color};`:"";const ic=ICONS[w.icon]||"";
+    let body=`${ic&&w.kind!=="hs"?`<div class="ic">${ic}</div>`:""}<div class="lb">${esc(w.label)}</div>${w.sub?`<div class="sb">${esc(w.sub)}</div>`:""}`;
+    if(w.kind==="vs")body=`<div class="lb">${esc(w.label)}</div><div class="track"><i></i></div><div class="ic">${ic}</div>`;
+    if(w.kind==="hs")body=`<div class="lb">${ic} ${esc(w.label)}</div>${w.sub?`<div class="sb">${esc(w.sub)}</div>`:""}<div class="track"><i></i></div>`;
+    if(w.kind==="val")body=`<div class="sb">${ic} ${esc(w.label)}</div><div class="vv">${{"stat.gputemp":"61°C","stat.vram":"5.2 GB"}[w.bind?.src]||"37%"}</div>`;
+    if(w.kind==="tog")body+=`<div class="sw"></div>`;
+    h+=`<div class="w ${w.kind}${w===sel?" sel":""}" data-i="${i}" style="${pos(w.x,w.y,w.w,w.h)}${c}">${body}${w.long&&w.long.type&&w.long.type!=="none"?'<span class="lp">◷</span>':""}<div class="rs"></div></div>`;
+  });
+  g.innerHTML=h;
+  g.querySelectorAll(".cell").forEach(el=>el.onclick=()=>addWidget(+el.dataset.x,+el.dataset.y));
+  g.querySelectorAll(".w").forEach(el=>el.onpointerdown=e=>startDrag(e,p.widgets[+el.dataset.i],el,e.target.classList.contains("rs")));
+}
+function pos(x,y,w,h){return `left:${GAP+x*CW}px;top:${GAP+y*CH_}px;width:${w*CW-GAP}px;height:${h*CH_-GAP}px;`}
+function startDrag(e,w,el,resize){
+  e.preventDefault();sel=w;renderW();document.querySelectorAll(".w").forEach(x=>x.classList.toggle("sel",x===el));
+  const p=page(),occ=occupied(p,w),sx=e.clientX,sy=e.clientY,o={x:w.x,y:w.y,w:w.w,h:w.h};let moved=false;
+  const free=(x,y,ww,hh)=>{if(x<0||y<0||x+ww>p.cols||y+hh>p.rows)return false;for(let i=x;i<x+ww;i++)for(let j=y;j<y+hh;j++)if(occ[i+","+j])return false;return true};
+  el.setPointerCapture(e.pointerId);
+  el.onpointermove=ev=>{const dx=Math.round((ev.clientX-sx)/CW),dy=Math.round((ev.clientY-sy)/CH_);
+    let n=resize?{x:o.x,y:o.y,w:Math.max(1,o.w+dx),h:Math.max(1,o.h+dy)}:{x:o.x+dx,y:o.y+dy,w:o.w,h:o.h};
+    if(free(n.x,n.y,n.w,n.h)&&(n.x!==w.x||n.y!==w.y||n.w!==w.w||n.h!==w.h)){Object.assign(w,n);el.style.cssText=pos(w.x,w.y,w.w,w.h)+(w.color?`--c:${w.color};`:"");moved=true}};
+  el.onpointerup=()=>{el.onpointermove=el.onpointerup=null;if(moved){mark();renderGrid();renderW()}};
+}
+function addWidget(x,y){
+  const p=page();const w={id:newWid(p.id),kind:"btn",x,y,w:1,h:1,label:"Neu",icon:"star",bind:{src:"none"},tap:{type:"none"}};
+  p.widgets.push(w);sel=w;mark();renderGrid();renderW();
+}
+
+/* ---------- Element-Eigenschaften ---------- */
+function renderW(){
+  const box=$("wprops"),p=page(),w=sel;
+  if(!w||!p||!p.widgets.includes(w)){box.innerHTML=`<h3>Element</h3><div class="hint">Element in der Vorschau auswählen oder ein leeres Feld anklicken.</div>`;return}
+  w.bind=w.bind||{src:"none"};
+  const srcs=SRC_FOR[w.kind]||["none"];if(!srcs.includes(w.bind.src))w.bind.src=srcs[0];
+  const needCh=w.bind.src==="sonar.volume"||w.bind.src==="sonar.mute";if(needCh&&!w.bind.ch)w.bind.ch="master";
+  const srcMap=Object.fromEntries(srcs.map(s=>[s,SRC[s]]));
+  const slider=w.kind==="vs"||w.kind==="hs";
+  box.innerHTML=`<h3>Element</h3>
+  <label>Art</label><select id="w_kind">${opts(KINDS,w.kind)}</select>
+  <div class="row"><div><label>Beschriftung</label><input id="w_label" value="${esc(w.label)}"></div><div><label>Zweite Zeile</label><input id="w_sub" value="${esc(w.sub||"")}"></div></div>
+  <div class="row"><div><label>Symbol</label><select id="w_icon"><option value="">–</option>${Object.keys(ICONS).map(k=>`<option value="${k}"${k===w.icon?" selected":""}>${ICONS[k]} ${k}</option>`).join("")}</select></div>
+  <div><label>Farbe</label><div class="row"><input type="color" id="w_color" value="${w.color||"#22d3ee"}"><button class="b sm" style="flex:0 0 auto" id="w_cdef">Standard</button></div></div></div>
+  <label>Verknüpft mit</label><select id="w_src">${opts(srcMap,w.bind.src)}</select>
+  ${needCh?`<label>Sonar-Kanal</label><select id="w_ch">${opts(CH,w.bind.ch)}</select>`:""}
+  ${slider?`<div class="hint">Regler steuern die Verknüpfung direkt. Antippen des Symbols = stumm (falls keine eigene Aktion).</div>`:""}
+  <label>Antippen</label><div id="w_tap"></div>
+  <label>Lange drücken</label><div id="w_long"></div>
+  <div class="row" style="margin-top:12px"><div><label>Spalte / Zeile</label><div class="row"><input type="number" id="w_x" min="1" value="${w.x+1}"><input type="number" id="w_y" min="1" value="${w.y+1}"></div></div>
+  <div><label>Breite / Höhe</label><div class="row"><input type="number" id="w_w" min="1" value="${w.w}"><input type="number" id="w_h" min="1" value="${w.h}"></div></div></div>
+  <div class="addbar"><button class="b sm" id="w_dup">Duplizieren</button><button class="b sm d" id="w_del">Löschen</button></div>`;
+  const re=()=>{mark();renderGrid()};
+  $("w_kind").onchange=e=>{w.kind=e.target.value;if(w.kind==="vs"){w.h=Math.max(w.h,2)}w.bind={src:SRC_FOR[w.kind][0]};mark();renderGrid();renderW()};
+  $("w_label").oninput=e=>{w.label=e.target.value;re()};
+  $("w_sub").oninput=e=>{w.sub=e.target.value;re()};
+  $("w_icon").onchange=e=>{w.icon=e.target.value;re()};
+  $("w_color").oninput=e=>{w.color=e.target.value;re()};
+  $("w_cdef").onclick=()=>{delete w.color;re();renderW()};
+  $("w_src").onchange=e=>{w.bind={src:e.target.value};mark();renderGrid();renderW()};
+  if(needCh)$("w_ch").onchange=e=>{w.bind.ch=e.target.value;mark()};
+  ["x","y","w","h"].forEach(k=>$("w_"+k).onchange=e=>{const v=+e.target.value-(k==="x"||k==="y"?1:0);const n={...w,[k]:v};const occ=occupied(p,w);
+    let ok=n.x>=0&&n.y>=0&&n.w>=1&&n.h>=1&&n.x+n.w<=p.cols&&n.y+n.h<=p.rows;for(let i=n.x;ok&&i<n.x+n.w;i++)for(let j=n.y;j<n.y+n.h;j++)if(occ[i+","+j])ok=false;
+    if(!ok){toast("Passt dort nicht hin",1);renderW();return}w[k]=v;re()});
+  $("w_del").onclick=()=>{p.widgets.splice(p.widgets.indexOf(w),1);sel=null;mark();renderGrid();renderW()};
+  $("w_dup").onclick=()=>{const occ=occupied(p);for(let y=0;y<p.rows;y++)for(let x=0;x<p.cols;x++)if(!occ[x+","+y]){const n=JSON.parse(JSON.stringify(w));Object.assign(n,{id:newWid(p.id),x,y,w:1,h:1});p.widgets.push(n);sel=n;mark();renderGrid();renderW();return}toast("Kein freies Feld",1)};
+  actionEditor($("w_tap"),w.tap,a=>{w.tap=a;mark()});
+  actionEditor($("w_long"),w.long,a=>{w.long=a;mark();renderGrid()});
+}
+
+/* Aktions-Editor (rekursiv für Makros) */
+function actionEditor(host,a,set){
+  a=a&&a.type?a:{type:"none"};
+  const draw=()=>{
+    const pages=Object.fromEntries(C.pages.map(p=>[p.id,p.title||p.id]));
+    let f="";
+    switch(a.type){
+      case "url":f=`<input data-k="target" placeholder="z. B. steam://rungameid/730 oder https://…" value="${esc(a.target||"")}">`;break;
+      case "launch":f=`<input data-k="target" placeholder="${PLAT==="linux"?"z. B. discord, ~/Downloads oder steam.desktop":"C:\\Programme\\…\\app.exe oder %USERPROFILE%\\Downloads"}" value="${esc(a.target||"")}"><input data-k="args" placeholder="Argumente (optional)" style="margin-top:4px" value="${esc(a.args||"")}">`;break;
+      case "keys":f=`<input data-k="keys" placeholder="z. B. ctrl+shift+m oder alt+f10" value="${esc(a.keys||"")}"><div class="hint">Tasten: ctrl, shift, alt, win, a–z, 0–9, f1–f24, enter, esc, tab, space, up/down/left/right … Mehrere Kombis mit Leerzeichen.</div>`;break;
+      case "media":f=`<select data-k="cmd">${opts(MEDIA,a.cmd||"playpause")}</select>`;a.cmd=a.cmd||"playpause";break;
+      case "system":f=`<select data-k="cmd">${opts(SYS,a.cmd||"lock")}</select>`;a.cmd=a.cmd||"lock";break;
+      case "sonar":a.cmd=a.cmd||"mute-toggle";a.ch=a.ch||"master";f=`<div class="row"><select data-k="cmd">${opts(SON,a.cmd)}</select>${a.cmd==="chatmix"?"":`<select data-k="ch">${opts(CH,a.ch)}</select>`}</div>${a.cmd==="set"||a.cmd==="chatmix"?`<input data-k="args" style="margin-top:4px" placeholder="${a.cmd==="set"?"0 – 100":"-100 (Spiel) … 100 (Chat)"}" value="${esc(a.args||"")}">`:""}`;break;
+      case "page":a.page=a.page||C.pages[0]?.id;f=`<select data-k="page">${opts(pages,a.page)}</select>`;break;
+      case "http":f=`<div class="row"><select data-k="method" style="flex:0 0 90px">${opts({GET:"GET",POST:"POST",PUT:"PUT"},a.method||"GET")}</select><input data-k="target" placeholder="http://…" value="${esc(a.target||"")}"></div><textarea data-k="body" rows="2" style="margin-top:4px" placeholder="Inhalt (optional, JSON)">${esc(a.body||"")}</textarea>`;break;
+      case "run":f=`<input data-k="target" placeholder="z. B. powershell -c …" value="${esc(a.target||"")}">`;break;
+      case "wait":f=`<input data-k="ms" type="number" placeholder="Millisekunden" value="${a.ms||500}">`;a.ms=a.ms||500;break;
+      case "seq":a.steps=a.steps||[];f=`<div class="steps"></div><button class="b sm" data-add style="margin-top:6px">+ Schritt</button>`;break;
+    }
+    host.innerHTML=`<div class="act"><div class="row"><select data-type>${opts(ATYPES,a.type)}</select>${a.type!=="none"?`<button class="b sm" style="flex:0 0 auto" data-test>Testen</button>`:""}</div>${f?`<div style="margin-top:6px">${f}</div>`:""}</div>`;
+    const root=host.firstElementChild;
+    root.querySelector("[data-type]").onchange=e=>{const t=e.target.value;for(const k in a)delete a[k];a.type=t;set(t==="none"?undefined:a);draw()};
+    root.querySelectorAll(":scope > div > [data-k], :scope > div > .row > [data-k], :scope > div > div.row > [data-k]").forEach(el=>{
+      const k=el.dataset.k;el.oninput=el.onchange=()=>{a[k]=k==="ms"?+el.value:el.value;set(a);if(el.tagName==="SELECT"&&a.type==="sonar")draw()}});
+    const tb=root.querySelector("[data-test]");if(tb)tb.onclick=async()=>{const r=await api("/api/test",a);toast(r.ok?"Ausgeführt ✔":r.error,!r.ok)};
+    if(a.type==="seq"){
+      const st=root.querySelector(".steps");
+      a.steps.forEach((s,i)=>{const d=document.createElement("div");d.innerHTML=`<div class="mv"><button class="b sm">↑</button><button class="b sm">↓</button><button class="b sm d">✕</button></div><div></div>`;st.appendChild(d);
+        const [u,dn,x]=d.querySelectorAll("button");
+        u.onclick=()=>{if(i>0){[a.steps[i-1],a.steps[i]]=[a.steps[i],a.steps[i-1]];set(a);draw()}};
+        dn.onclick=()=>{if(i<a.steps.length-1){[a.steps[i+1],a.steps[i]]=[a.steps[i],a.steps[i+1]];set(a);draw()}};
+        x.onclick=()=>{a.steps.splice(i,1);set(a);draw()};
+        actionEditor(d.lastElementChild,s,n=>{a.steps[i]=n||{type:"wait",ms:0};set(a)});});
+      root.querySelector("[data-add]").onclick=()=>{a.steps.push({type:"keys",keys:""});set(a);draw()};
+    }
+  };
+  draw();
+}
+
+/* ---------- Regeln ---------- */
+function renderRules(){
+  const pages=Object.fromEntries(C.pages.map(p=>[p.id,p.title||p.id]));
+  $("rules").innerHTML=C.rules.map((r,i)=>`<tr><td><input data-i="${i}" data-k="process" list="procs" value="${esc(r.process)}"></td><td><select data-i="${i}" data-k="page">${opts(pages,r.page)}</select></td><td><input type="checkbox" data-i="${i}" data-k="open"${r.open?" checked":""}></td><td><button class="b sm d" data-del="${i}">✕</button></td></tr>`).join("")||`<tr><td colspan="4" class="hint">Noch keine Regeln.</td></tr>`;
+  $("rules").querySelectorAll("[data-k]").forEach(el=>el.onchange=el.oninput=()=>{const r=C.rules[+el.dataset.i];r[el.dataset.k]=el.type==="checkbox"?el.checked:el.value.trim();mark()});
+  $("rules").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{C.rules.splice(+b.dataset.del,1);mark();renderRules()});
+}
+$("radd").onclick=()=>{C.rules.push({process:"",page:C.pages[0]?.id||"",open:true});mark();renderRules()};
+async function loadProcs(){const l=await api("/api/processes");$("procs").innerHTML=(l||[]).map(p=>`<option value="${esc(p)}">`).join("")}
+
+/* ---------- Verbindung ---------- */
+function renderConn(){
+  $("dhost").value=C.display.host||"";$("dport").value=C.display.port||7777;$("dkey").value=C.display.key||"";$("auto").checked=!!C.autostart;$("eport").value=C.editorPort||8099;
+}
+$("dhost").oninput=e=>{C.display.host=e.target.value.trim();mark()};
+$("dport").oninput=e=>{C.display.port=+e.target.value;mark()};
+$("dkey").oninput=e=>{C.display.key=e.target.value.trim();mark()};
+$("auto").onchange=e=>{C.autostart=e.target.checked;mark()};
+$("eport").oninput=e=>{C.editorPort=+e.target.value;mark()};
+$("kgen").onclick=()=>{const b=new Uint8Array(12);crypto.getRandomValues(b);C.display.key=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");$("dkey").value=C.display.key;mark()};
+$("kcopy").onclick=()=>{navigator.clipboard.writeText($("dkey").value).then(()=>toast("Schlüssel kopiert"))};
+$("recon").onclick=()=>api("/api/reconnect",{}).then(()=>toast("Verbinde neu …"));
+$("quit").onclick=()=>{if(confirm("Agent beenden? Das Display kann den PC dann nicht mehr steuern."))api("/api/quit",{}).then(()=>document.body.innerHTML="<main><h2>Agent beendet.</h2><p>HomelabDeck.exe erneut starten, um ihn wieder zu benutzen.</p></main>")};
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({...C,_rev:undefined},null,2)],{type:"application/json"}));a.download="deck.json";a.click()};
+$("imp").onclick=()=>$("impf").click();
+$("impf").onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!n.pages)throw 0;n._rev=C._rev;C=n;C.rules=C.rules||[];cur=0;sel=null;mark();renderAll();toast("Importiert und gespeichert")}catch{toast("Datei ist keine Deck-Konfiguration",1)}};
+
+async function updInfo(u){u=u||await api("/api/update");
+  if(PLAT==="linux"){$("upd").innerHTML=`Version <b>${esc(u.current)}</b><br>Update: im Ordner des Repos <code>git pull &amp;&amp; deck-agent/install.sh</code>`;$("updnow").style.display="none";return}
+  $("upd").innerHTML=`Version <b>${esc(u.current)}</b>`+(u.source?`<br>Quelle: ${esc(u.source)}`:"<br>Keine Update-Quelle – exe einmal aus dem iCloud-Ordner starten.")+
+  (u.available?`<br><span style="color:var(--ok)">Version ${esc(u.available)} wird installiert …</span>`:u.source&&!u.error?"<br>aktuell":"")+(u.error?`<br><span style="color:var(--bad)">${esc(u.error)}</span>`:"")}
+$("updnow").onclick=async()=>{const u=await api("/api/update",{});updInfo(u);if(u.available)setTimeout(()=>location.reload(),6000)};
+async function loadBackups(){const l=await api("/api/backups");$("bklist").innerHTML=(l||[]).map(b=>`<option value="${esc(b.name)}">${esc(b.label)}</option>`).join("")||'<option value="">noch keine</option>'}
+$("bkres").onclick=async()=>{const n=$("bklist").value;if(!n)return;if(!confirm("Stand vom "+$("bklist").selectedOptions[0].text+" wiederherstellen? Der jetzige Stand wird vorher selbst gesichert."))return;
+  const r=await api("/api/restore",{name:n});if(!r.ok)return toast(r.error,1);C=r.config;C.rules=C.rules||[];cur=0;sel=null;renderAll();loadBackups();toast("Wiederhergestellt und ans Display gesendet")};
+document.querySelector('#nav button[data-t=conn]').addEventListener("click",loadBackups);
+/* ---------- Speichern ---------- */
+async function autoSave(){
+  if(saving){saveTimer=setTimeout(autoSave,300);return}
+  saving=true;dirty=false;
+  try{
+    const r=await api("/api/config",C);
+    if(r.stale){ // anderer Tab / Neustart: neuesten Stand übernehmen statt überschreiben
+      C=r.config;C.pages=C.pages||[];C.rules=C.rules||[];sel=null;renderAll();
+      $("savestate").textContent="✓ gespeichert";$("savestate").style.color="";toast(r.error,1);
+    }
+    else if(!r.ok){dirty=true;$("savestate").textContent="✕ nicht gespeichert";$("savestate").style.color="var(--bad)";toast(r.error,1)}
+    else{C._rev=r.config._rev;if(!dirty){$("savestate").textContent="✓ gespeichert";$("savestate").style.color="";if(r.restart)toast("Neuer Editor-Port gilt nach Neustart des Agents")}}
+  }catch(e){dirty=true;$("savestate").textContent="✕ Agent nicht erreichbar";$("savestate").style.color="var(--bad)";saveTimer=setTimeout(autoSave,3000)}
+  saving=false;
+}
+async function save(){clearTimeout(saveTimer);await autoSave()}
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();save()}
+  if(e.key==="Delete"&&sel&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){page().widgets.splice(page().widgets.indexOf(sel),1);sel=null;mark();renderGrid();renderW()}});
+// kein „Seite verlassen?“-Dialog mehr: alles wird automatisch gespeichert (würde sonst das Herunterfahren aufhalten)
+addEventListener("pagehide",()=>{if(dirty){clearTimeout(saveTimer);navigator.sendBeacon&&fetch("/api/config",{method:"POST",keepalive:true,headers:{"X-Deck":"1","Content-Type":"application/json"},body:JSON.stringify(C)})}});
+addEventListener("resize",()=>renderGrid());
+
+/* ---------- Status ---------- */
+async function poll(){
+  try{const s=await api("/api/status");
+    $("ver").textContent="v"+s.version+(s.platform==="linux"?" · Linux":"");if(PLAT!==s.platform||!window._upd){PLAT=s.platform;window._upd=1;updInfo()}
+    $("audiotitle").textContent=s.sonar.backend==="pipewire"?"Audio (PipeWire / novapro)":"SteelSeries Sonar";
+    if(s.platform==="linux"&&!s.fgSupported)$("fghint").textContent="Hinweis: Ohne kdotool kann Linux das aktive Fenster nicht melden – die Seite wechselt dann, sobald das Programm startet, und zurück, wenn es beendet wird.";
+    const d=s.deck;$("cdot").className="dot"+(d.connected?" ok":"");$("ctext").textContent=d.connected?`Display verbunden${d.version?" · "+d.version:""}`:(d.error||"nicht verbunden");
+    $("fg").textContent=s.foreground?"Gerade im Vordergrund: "+s.foreground:"";
+    $("cpath").textContent="Konfiguration: "+s.configPath;
+    const so=s.sonar;
+    $("sonar").innerHTML=so.ok?`<div class="kv"><span>Status</span><span style="color:var(--ok)">verbunden · Modus ${esc(so.mode)}</span>${Object.keys(CH).map(k=>`<span>${CH[k]}</span><span>${so.volume&&k in so.volume?Math.round(so.volume[k]*100)+" %"+(so.muted[k]?" · stumm":""):"–"}<div class="bar"><i style="width:${so.volume?Math.round((so.volume[k]||0)*100):0}%"></i></div></span>`).join("")}<span>ChatMix</span><span>${so.hasChatMix?Math.round(so.chatMix*100):"–"}</span></div>${so.backend==="sonar"&&so.mode&&so.mode!=="classic"?`<div class="hint" style="color:var(--warn)">Sonar ist im Streamer-Modus.</div>`:""}${so.missing&&so.missing.length?`<div class="hint" style="color:var(--warn)">Fehlt: ${so.missing.map(k=>CH[k]||k).join(", ")}${so.backend==="pipewire"?" – novapro starten und im Reiter „Mixer“ den Mixer einschalten (legt NovaGame/NovaChat/NovaMedia/NovaAux an).":""}</div>`:""}`
+      :`<div style="color:var(--bad)">${esc(so.error||"nicht verbunden")}</div><div class="hint">${so.backend==="pipewire"?"PipeWire mit pactl wird gebraucht (Paket libpulse).":"SteelSeries GG muss laufen und Sonar muss eingeschaltet sein."}</div>`;
+    const st=s.stats;
+    $("pcstat").innerHTML=`<div class="kv"><span>CPU</span><span>${st.cpu.toFixed(0)} %</span><span>RAM</span><span>${st.ram.toFixed(0)} % (${st.ramUsedGB.toFixed(1)} / ${st.ramTotalGB.toFixed(0)} GB)</span>${st.hasGpu?`<span>GPU</span><span>${esc(st.gpuName)} · ${st.gpu.toFixed(0)} % · ${st.gpuTemp.toFixed(0)} °C · ${st.vramUsedGB.toFixed(1)}/${st.vramTotalGB.toFixed(0)} GB</span>`:`<span>GPU</span><span>nvidia-smi nicht gefunden</span>`}<span>Vordergrund</span><span>${esc(s.foreground||"–")}</span><span>Display-Seite</span><span>${esc(d.page||"–")}</span></div>`;
+    const lg=$("log");const atEnd=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-5;lg.textContent=(s.log||[]).join("\n");if(atEnd)lg.scrollTop=lg.scrollHeight;
+  }catch(e){$("cdot").className="dot";$("ctext").textContent="Agent läuft nicht"}
+}
+$("sraw").onclick=async()=>{const r=await api("/api/sonar");const p=$("srawp");p.style.display="block";let raw=r.raw;try{raw=JSON.stringify(r.raw,null,2)}catch{}p.textContent=r.ok?raw:(r.error||"keine Daten")};
+load();poll();setInterval(poll,2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+deck-agent/build/
+*.exe
+__pycache__/
+.pio/
